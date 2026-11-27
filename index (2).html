@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun &amp; Moon Fifteen</title>
+<style>
+:root{
+  --night:#1b1f3b; --night-2:#262b52; --dusk:#3a3f78;
+  --sun:#f2b84b; --sun-deep:#c9831a; --moon:#cfd8f0; --moon-deep:#6f7fb8;
+  --ink:#f4f1ff; --muted:#a9acd0; --good:#7fd6a4; --bad:#f08a8a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--sans);color:var(--ink);
+  background:
+    radial-gradient(ellipse 60% 40% at 0% 100%,rgba(242,184,75,.18),transparent 70%),
+    radial-gradient(ellipse 60% 40% at 100% 0%,rgba(111,127,184,.25),transparent 70%),
+    var(--night);
+  background-attachment:fixed;
+}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,3rem);margin:8px 0 4px;letter-spacing:.01em}
+h1 .s{color:var(--sun)} h1 .m{color:var(--moon)}
+.sub{color:var(--muted);margin:0 0 28px;max-width:56ch;line-height:1.5}
+.panel{background:var(--night-2);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:22px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{
+  font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;
+  background:var(--sun);color:#2a1d04;
+}
+button.alt{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.25)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+input{
+  font:inherit;font-size:1.2rem;letter-spacing:.2em;text-transform:uppercase;width:9ch;
+  padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:var(--night);color:var(--ink);
+}
+.hint{color:var(--muted);font-size:.92rem;line-height:1.5}
+.code{font-family:var(--serif);font-size:2.6rem;letter-spacing:.18em;color:var(--sun);margin:6px 0}
+.err{color:var(--bad);min-height:1.4em;margin:10px 0 0}
+details{margin-top:26px;color:var(--muted);line-height:1.6}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+details li{margin:6px 0}
+
+/* table */
+.seat{margin:18px 0}
+.seat h2{font-family:var(--serif);font-size:1.15rem;font-weight:600;margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.seat .tot{font-family:var(--serif);font-size:1.6rem;color:var(--sun)}
+.tag{font-family:var(--sans);font-size:.82rem;color:var(--muted);font-weight:400}
+.turnmark{color:var(--good)}
+.hand{display:flex;gap:10px;flex-wrap:wrap;min-height:112px}
+.card{
+  width:74px;height:106px;border-radius:10px;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;padding:8px 0;font-family:var(--serif);
+  box-shadow:0 6px 14px rgba(0,0,0,.35);animation:deal .28s ease-out;
+}
+@keyframes deal{from{transform:translateY(-14px) rotate(-4deg);opacity:0}}
+.card .v{font-size:2.1rem;font-weight:700;line-height:1}
+.card svg{width:34px;height:34px}
+.card.sun{background:linear-gradient(160deg,#ffe29a,var(--sun));color:#4a2f03;border:2px solid var(--sun-deep)}
+.card.moon{background:linear-gradient(160deg,#eef2ff,var(--moon));color:#1f2850;border:2px solid var(--moon-deep)}
+.card.back{
+  background:repeating-linear-gradient(45deg,var(--dusk),var(--dusk) 8px,var(--night-2) 8px,var(--night-2) 16px);
+  border:2px solid var(--moon-deep);
+}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0 10px}
+.status{font-family:var(--serif);font-size:1.25rem;min-height:1.6em}
+.banner{margin:18px 0;padding:18px 20px;border-radius:14px;font-family:var(--serif);font-size:1.4rem;text-align:center}
+.banner.win{background:rgba(127,214,164,.15);border:1px solid var(--good)}
+.banner.lose{background:rgba(240,138,138,.13);border:1px solid var(--bad)}
+.banner.draw{background:rgba(207,216,240,.12);border:1px solid var(--moon)}
+.banner small{display:block;font-family:var(--sans);font-size:.92rem;color:var(--muted);margin-top:6px}
+.log{color:var(--muted);font-size:.9rem;line-height:1.6;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.card{animation:none}}
+@media(max-width:420px){.card{width:62px;height:92px}.card .v{font-size:1.7rem}.card svg{width:28px;height:28px}}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="s">Sun</span> &amp; <span class="m">Moon</span> Fifteen</h1>
+  <p class="sub">A two-player card duel. Draw cards, get as close to 15 as you can, and don't go over.</p>
+
+  <!-- Lobby -->
+  <section id="lobby" class="panel">
+    <div class="row">
+      <button id="btnCreate">Create a game</button>
+      <span class="hint">or join a friend:</span>
+      <input id="joinCode" maxlength="5" placeholder="CODE" aria-label="Game code" autocomplete="off">
+      <button id="btnJoin" class="alt">Join</button>
+    </div>
+    <p class="err" id="lobbyErr" role="alert"></p>
+  </section>
+
+  <!-- Waiting -->
+  <section id="waiting" class="panel hidden">
+    <p class="hint">Share this code with your opponent:</p>
+    <div class="code" id="roomCode">-----</div>
+    <p class="hint" id="waitMsg">Waiting for them to join…</p>
+    <button class="alt" id="btnCopy">Copy invite link</button>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="hidden">
+    <div class="seat">
+      <h2>Opponent <span class="tag" id="oppTag"></span></h2>
+      <div class="hand" id="oppHand"></div>
+    </div>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div id="banner"></div>
+    <div class="bar">
+      <button id="btnHit">Draw a card</button>
+      <button id="btnStand" class="alt">Stand</button>
+      <button id="btnAgain" class="hidden">Play again</button>
+      <span class="hint" id="deckInfo"></span>
+    </div>
+
+    <div class="seat">
+      <h2>You <span class="tot" id="myTot">0</span> <span class="tag" id="myTag"></span></h2>
+      <div class="hand" id="myHand"></div>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <details>
+    <summary>How to play</summary>
+    <ul>
+      <li>The deck has 30 cards: values 1–5, each in three Sun and three Moon copies.</li>
+      <li>Each player is dealt three random cards. You see your own hand; your opponent's stays face down.</li>
+      <li>On your turn, draw a card or stand. Once you stand you can't draw again.</li>
+      <li>Reach exactly 15 and you win at once. Go over 15 and you lose at once.</li>
+      <li>If both players stand, the higher total wins. A tie goes to whoever holds more Sun cards; if that's level too, it's a draw.</li>
+    </ul>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const TARGET = 15, PREFIX = "sunmoon15-";
+const $ = id => document.getElementById(id);
+const SUN_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="currentColor"/>' +
+  [0,45,90,135,180,225,270,315].map(a=>`<line x1="20" y1="4" x2="20" y2="9" stroke="currentColor" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 20 20)"/>`).join("") + '</svg>';
+const MOON_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M26 5a15 15 0 1 0 9 22A12 12 0 0 1 26 5z" fill="currentColor"/></svg>';
+
+let peer = null, conn = null, role = null; // role: "host" | "guest"
+let S = null;        // host-only authoritative state
+let view = null;     // what this client renders
+
+/* ---------- helpers ---------- */
+function show(id){ for (const s of ["lobby","waiting","game"]) $(s).classList.toggle("hidden", s!==id); }
+function makeCode(){ const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c=""; for(let i=0;i<5;i++) c+=a[Math.floor(Math.random()*a.length)]; return c; }
+function total(h){ return h.reduce((s,c)=>s+c.v,0); }
+function suns(h){ return h.filter(c=>c.t==="sun").length; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function newDeck(){ const d=[]; for(let v=1;v<=5;v++) for(const t of ["sun","moon"]) for(let k=0;k<3;k++) d.push({v,t}); return shuffle(d); }
+
+/* ---------- host game logic (authoritative) ---------- */
+function startRound(){
+  const deck = newDeck();
+  S = { deck, hands:[deck.splice(0,3),deck.splice(0,3)], stood:[false,false], turn:0, over:false, result:null, log:["Cards dealt."] };
+  checkEnd(true);
+  broadcast();
+}
+function checkEnd(initial){
+  const t = S.hands.map(total);
+  const hit = t.map(x=>x===TARGET), bust = t.map(x=>x>TARGET);
+  if (bust[0] || bust[1] || hit[0] || hit[1] || (S.stood[0] && S.stood[1])) { finish(t, hit, bust); return true; }
+  return false;
+}
+function finish(t, hit, bust){
+  S.over = true;
+  let winner = -1, why = "";
+  if (hit[0] && hit[1]) { why = "Both reached 15."; winner = tiebreak(); }
+  else if (hit[0] || hit[1]) { winner = hit[0]?0:1; why = "Exactly 15."; }
+  else if (bust[0] || bust[1]) { winner = bust[0]?1:0; why = "Went over 15."; }
+  else if (t[0]!==t[1]) { winner = t[0]>t[1]?0:1; why = "Closest to 15."; }
+  else { why = "Same total."; winner = tiebreak(); }
+  S.result = { winner, why };
+  S.log.push(winner<0 ? "Draw." : `${winner===0?"Host":"Guest"} wins. ${why}`);
+}
+function tiebreak(){
+  const a=suns(S.hands[0]), b=suns(S.hands[1]);
+  if (a!==b) { S.log.push(`Tie broken by Sun cards (${a} vs ${b}).`); return a>b?0:1; }
+  return -1;
+}
+function act(p, a){
+  if (!S || S.over || S.turn!==p) return;
+  if (a==="hit"){
+    if (!S.deck.length) return;
+    const c = S.deck.pop(); S.hands[p].push(c);
+    S.log.push(`${p===0?"Host":"Guest"} drew a card.`);
+  } else if (a==="stand"){
+    S.stood[p]=true; S.log.push(`${p===0?"Host":"Guest"} stands.`);
+  } else return;
+  if (!checkEnd()){
+    const other = 1-p;
+    S.turn = S.stood[other] ? p : other;
+    if (S.stood[S.turn]) { S.stood[S.turn]; } // safety: both stood handled in checkEnd
+    // a player with an empty deck cannot hit; force stand
+    if (!S.deck.length && !S.stood[S.turn]) { S.stood[S.turn]=true; S.log.push(`${S.turn===0?"Host":"Guest"} stands (deck empty).`); checkEnd(); }
+  }
+  broadcast();
+}
+function viewFor(p){
+  const o = 1-p;
+  return {
+    me: p, hand: S.hands[p], oppCount: S.hands[o].length, oppStood: S.stood[o], meStood: S.stood[p],
+    turn: S.turn, deck: S.deck.length, over: S.over, result: S.result,
+    oppHand: S.over ? S.hands[o] : null, log: S.log.slice(-4)
+  };
+}
+function broadcast(){
+  render(viewFor(0));
+  if (conn && conn.open) conn.send({t:"state", view:viewFor(1)});
+}
+
+/* ---------- rendering ---------- */
+function cardEl(c){
+  const d=document.createElement("div");
+  d.className="card "+c.t;
+  d.setAttribute("aria-label",`${c.t} ${c.v}`);
+  d.innerHTML=`<span class="v">${c.v}</span>${c.t==="sun"?SUN_SVG:MOON_SVG}<span class="v" style="visibility:hidden">${c.v}</span>`;
+  return d;
+}
+function backEl(){ const d=document.createElement("div"); d.className="card back"; d.setAttribute("aria-label","face-down card"); return d; }
+function render(v){
+  view = v; show("game");
+  const my=$("myHand"), op=$("oppHand");
+  my.replaceChildren(...v.hand.map(cardEl));
+  op.replaceChildren(...(v.oppHand ? v.oppHand.map(cardEl) : Array.from({length:v.oppCount},backEl)));
+  $("myTot").textContent = total(v.hand);
+  $("myTag").textContent = (v.meStood?"standing · ":"") + `${suns(v.hand)} Sun, ${v.hand.length-suns(v.hand)} Moon`;
+  $("oppTag").textContent = v.oppHand ? `total ${total(v.oppHand)}` : (v.oppStood ? "standing" : `${v.oppCount} cards`);
+  $("deckInfo").textContent = `${v.deck} cards left in the deck`;
+  const myTurn = !v.over && v.turn===v.me;
+  $("btnHit").disabled = !myTurn || v.deck===0;
+  $("btnStand").disabled = !myTurn;
+  $("btnHit").classList.toggle("hidden", v.over);
+  $("btnStand").classList.toggle("hidden", v.over);
+  $("btnAgain").classList.toggle("hidden", !v.over);
+  $("btnAgain").disabled = false; $("btnAgain").textContent = "Play again";
+  $("status").textContent = v.over ? "" : (myTurn ? "Your turn: draw or stand." : "Waiting for your opponent…");
+  const b=$("banner"); b.replaceChildren();
+  if (v.over){
+    const w=v.result.winner;
+    const cls = w<0?"draw":(w===v.me?"win":"lose");
+    const el=document.createElement("div"); el.className="banner "+cls;
+    el.textContent = w<0 ? "A draw" : (w===v.me ? "You win" : "You lose");
+    const sm=document.createElement("small");
+    sm.textContent = `${v.result.why} You ${total(v.hand)}, opponent ${total(v.oppHand)}.`;
+    el.appendChild(sm); b.appendChild(el);
+  }
+  $("log").textContent = v.log.join("  ");
+}
+
+/* ---------- networking ---------- */
+function err(m){ $("lobbyErr").textContent=m; show("lobby"); }
+function createGame(){
+  $("lobbyErr").textContent="";
+  if (typeof Peer==="undefined") return err("Couldn't load the connection library. Check your internet and reload.");
+  role="host";
+  const code=makeCode();
+  peer=new Peer(PREFIX+code);
+  peer.on("open",()=>{ $("roomCode").textContent=code; show("waiting"); });
+  peer.on("error",e=>{ if(e.type==="unavailable-id") createGame(); else err("Connection problem: "+e.type); });
+  peer.on("connection",c=>{
+    if (conn && conn.open) { c.close(); return; }
+    conn=c;
+    c.on("open",()=>startRound());
+    c.on("data",m=>{
+      if (m.t==="action") act(1,m.a);
+      if (m.t==="again" && S && S.over) startRound();
+    });
+    c.on("close",()=>{ $("status").textContent="Your opponent left the game."; $("btnHit").disabled=$("btnStand").disabled=true; });
+  });
+}
+function joinGame(){
+  $("lobbyErr").textContent="";
+  const code=$("joinCode").value.trim().toUpperCase();
+  if (code.length!==5) return err("Enter the 5-character code your friend shared.");
+  if (typeof Peer==="undefined") return err("Couldn't load the connection library. Check your internet and reload.");
+  role="guest";
+  peer=new Peer();
+  peer.on("open",()=>{
+    conn=peer.connect(PREFIX+code,{reliable:true});
+    const t=setTimeout(()=>{ if(!conn.open) err("Couldn't reach that game. Check the code and try again."); },10000);
+    conn.on("open",()=>clearTimeout(t));
+    conn.on("data",m=>{ if(m.t==="state") render(m.view); });
+    conn.on("close",()=>{ $("status").textContent="The host left the game."; $("btnHit").disabled=$("btnStand").disabled=true; });
+  });
+  peer.on("error",e=>err(e.type==="peer-unavailable" ? "No game found with that code." : "Connection problem: "+e.type));
+}
+function send(a){
+  if (role==="host") act(0,a); else if (conn && conn.open) conn.send({t:"action",a});
+}
+
+/* ---------- wiring ---------- */
+$("btnCreate").onclick=createGame;
+$("btnJoin").onclick=joinGame;
+$("joinCode").addEventListener("keydown",e=>{ if(e.key==="Enter") joinGame(); });
+$("btnHit").onclick=()=>send("hit");
+$("btnStand").onclick=()=>send("stand");
+$("btnAgain").onclick=()=>{
+  if (role==="host") startRound();
+  else if (conn && conn.open) { conn.send({t:"again"}); }
+};
+$("btnCopy").onclick=async()=>{
+  const url=location.origin+location.pathname+"?join="+$("roomCode").textContent;
+  try{ await navigator.clipboard.writeText(url); $("btnCopy").textContent="Link copied"; }
+  catch{ $("btnCopy").textContent=url; }
+};
+const q=new URLSearchParams(location.search).get("join");
+if (q){ $("joinCode").value=q.slice(0,5); }
+</script>
+</body>
+</html>
