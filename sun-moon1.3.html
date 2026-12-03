@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun &amp; Moon Ten</title>
+<style>
+:root{
+  --night:#1b1f3b; --night-2:#262b52; --dusk:#3a3f78;
+  --sun:#f2b84b; --sun-deep:#c9831a; --moon:#cfd8f0; --moon-deep:#6f7fb8;
+  --ink:#f4f1ff; --muted:#a9acd0; --good:#7fd6a4; --bad:#f08a8a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--sans);color:var(--ink);
+  background:#05060f;
+}
+#bg{
+  position:fixed;left:50%;top:50%;width:110vmax;height:110vmax;z-index:-2;pointer-events:none;
+  background:url(assets/background.jpg) center/cover no-repeat;
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 55%,transparent 100%);
+  mask-image:radial-gradient(circle closest-side,#000 55%,transparent 100%);
+  transform:translate(-50%,-50%) rotate(0deg);
+  transition:transform 1.4s cubic-bezier(.4,0,.2,1);will-change:transform;
+}
+#bgShade{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(5,6,18,.2),rgba(5,6,18,.7))}
+#musicBtn{position:fixed;top:12px;right:12px;z-index:5;width:44px;height:44px;padding:0;border-radius:50%;
+  font-size:1.2rem;background:rgba(14,16,40,.7);backdrop-filter:blur(4px)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 60px;position:relative;z-index:1}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,3rem);margin:8px 0 4px;letter-spacing:.01em}
+h1 .s{color:var(--sun)} h1 .m{color:var(--moon)}
+.sub{color:var(--muted);margin:0 0 28px;max-width:60ch;line-height:1.5}
+.panel{background:rgba(38,43,82,.9);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:22px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack{display:grid;gap:18px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;background:var(--sun);color:#2a1d04}
+button.alt{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.25)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+input,select{
+  font:inherit;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:var(--night);color:var(--ink);
+}
+input.code-in{font-size:1.2rem;letter-spacing:.2em;text-transform:uppercase;width:9ch}
+input.name-in{width:14ch}
+label{color:var(--muted);font-size:.95rem}
+.hint{color:var(--muted);font-size:.92rem;line-height:1.5}
+.code{font-family:var(--serif);font-size:2.6rem;letter-spacing:.18em;color:var(--sun);margin:6px 0}
+.err{color:var(--bad);min-height:1.4em;margin:10px 0 0}
+ul.plist{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+ul.plist li{padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.05)}
+ul.plist li.open{color:var(--muted);border:1px dashed rgba(255,255,255,.2);background:none}
+details{margin-top:26px;color:var(--muted);line-height:1.6}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+details li{margin:6px 0}
+
+/* table */
+.targetbar{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 6px}
+.targetbar .big{font-family:var(--serif);font-size:3rem;color:var(--sun);line-height:1}
+.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.opp,.me{background:rgba(14,16,40,.6);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+.opp.turn,.me.turn{border-color:var(--sun)}
+.opp.out{opacity:.55}
+.opp.won,.me.won{border-color:var(--good);background:rgba(127,214,164,.08)}
+.opp h3,.me h2{font-family:var(--serif);font-size:1.05rem;font-weight:600;margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.me{margin-top:14px}
+.me .tot{font-family:var(--serif);font-size:1.7rem;color:var(--sun)}
+.tag{font-family:var(--sans);font-size:.82rem;color:var(--muted);font-weight:400}
+.hand{display:flex;gap:10px;flex-wrap:wrap;min-height:162px}
+.opp .hand{min-height:78px;gap:4px}
+.card{
+  width:112px;height:162px;border-radius:10px;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;padding:8px 0;font-family:var(--serif);
+  box-shadow:0 6px 14px rgba(0,0,0,.35);animation:deal .28s ease-out;
+}
+@keyframes deal{from{transform:translateY(-14px) rotate(-4deg);opacity:0}}
+.card .v{font-size:2.1rem;font-weight:700;line-height:1}
+.card svg{width:34px;height:34px}
+.card.sun{background:linear-gradient(160deg,#ffe29a,var(--sun));color:#4a2f03;border:2px solid var(--sun-deep)}
+.card.moon{background:linear-gradient(160deg,#eef2ff,var(--moon));color:#1f2850;border:2px solid var(--moon-deep)}
+.card.special{background:linear-gradient(160deg,#2b2b4a,#14142a);color:var(--ink);border:2px solid var(--moon);justify-content:center;text-align:center;padding:8px}
+.card.special .spname{font-size:.9rem;line-height:1.2}
+.card.art{padding:0;overflow:hidden;background:#050505}
+.card.art img{width:100%;height:100%;object-fit:cover;display:block}
+.card.art.sun{border:2px solid var(--sun)}
+.card.art.moon{border:2px solid var(--moon-deep)}
+.card.art.special{border:2px solid #fff}
+.card.art.back{border:2px solid var(--moon-deep)}
+.card.mini{width:54px;height:78px;border-radius:7px;padding:4px 0;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.card.mini .v{font-size:1.2rem}.card.mini svg{width:20px;height:20px}.card.mini .spname{font-size:.55rem}
+.card.usable{cursor:pointer;box-shadow:0 0 0 3px var(--sun),0 0 18px rgba(242,184,75,.6)}
+.card.pick{cursor:pointer;box-shadow:0 0 0 3px var(--good),0 0 18px rgba(127,214,164,.6)}
+.card.selected{transform:translateY(-8px)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
+.status{font-family:var(--serif);font-size:1.2rem;min-height:1.6em;margin-top:6px}
+.sp-panel{margin:12px 0;padding:14px 16px;border-radius:12px;background:var(--night-2);border:1px solid var(--sun)}
+.sp-panel p{margin:0 0 10px;line-height:1.5}
+.banner{margin:14px 0;padding:18px 20px;border-radius:14px;font-family:var(--serif);font-size:1.4rem;text-align:center}
+.banner.win{background:rgba(127,214,164,.15);border:1px solid var(--good)}
+.banner.lose{background:rgba(240,138,138,.13);border:1px solid var(--bad)}
+.banner.draw{background:rgba(207,216,240,.12);border:1px solid var(--moon)}
+.banner small{display:block;font-family:var(--sans);font-size:.92rem;color:var(--muted);margin-top:6px}
+.log{color:var(--muted);font-size:.9rem;line-height:1.6;margin-top:14px}
+.log div{margin:2px 0}
+@media(prefers-reduced-motion:reduce){#bg{transition:none}.card{animation:none}.card.selected{transform:none}}
+@media(max-width:520px){.card{width:84px;height:122px}.hand{min-height:122px;gap:8px}.card .v{font-size:1.7rem}.card svg{width:28px;height:28px}}
+#embers{position:fixed;inset:0;z-index:0;pointer-events:none}
+#solar{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;display:none}
+body.solar-on #solar{display:block}
+body.blood.solar-on #bg{display:none}
+body.blood.solar-on #bgShade{background:radial-gradient(ellipse at center,rgba(0,0,0,.1),rgba(0,0,0,.6))}
+/* Emperor of Blood theme */
+body.blood{--night:#12060a;--night-2:#2a0c12;--dusk:#4a1018;--sun:#ff4b3a;--sun-deep:#9c1208;--moon:#e6b8b8;--moon-deep:#8f2d33;--ink:#fff0ec;--muted:#d4a3a3;--good:#ffb35a;--bad:#ff7a7a;background:#080204}
+body.blood button{color:#fff}
+body.blood .panel,body.blood .sp-panel{background:rgba(42,10,16,.92)}
+body.blood .opp,body.blood .me{background:rgba(24,4,8,.68)}
+body.blood #musicBtn{background:rgba(24,4,8,.75)}
+.vol{position:fixed;top:64px;right:12px;z-index:5;width:230px;display:grid;gap:12px;padding:14px 16px;border-radius:12px;
+  background:rgba(14,16,40,.94);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(4px)}
+body.blood .vol{background:rgba(24,4,8,.94)}
+.vol label{display:grid;gap:6px;color:var(--ink);font-size:.95rem}
+.vol label.chk{display:flex;gap:8px;align-items:center}
+.vol input[type=range]{width:100%;padding:0;border:0;background:transparent;accent-color:var(--sun)}
+.fx{position:fixed;inset:0;z-index:4;pointer-events:none;mix-blend-mode:screen;animation:fxPulse 1.2s ease-out forwards}
+.fx-extinction{background:radial-gradient(circle at 50% 55%,rgba(120,140,255,.55),rgba(60,30,140,.35) 35%,transparent 70%)}
+.fx-rebirth{background:radial-gradient(circle at 50% 55%,rgba(255,225,130,.7),rgba(255,150,40,.35) 35%,transparent 70%)}
+.fx-clock{background:radial-gradient(circle at 50% 55%,rgba(235,240,255,.6),rgba(150,170,210,.25) 35%,transparent 70%)}
+.fx-prayer{background:radial-gradient(circle at 50% 55%,rgba(255,80,70,.65),rgba(255,255,255,.3) 25%,transparent 70%)}
+@keyframes fxPulse{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+@keyframes fxFade{0%{opacity:0}30%{opacity:.7}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx{animation:fxFade .6s ease-out forwards}}
+body.blood input,body.blood select{background:#12060a}
+body.blood #bg{filter:sepia(1) hue-rotate(-38deg) saturate(3.5) brightness(.85)}
+body.blood #bgShade{background:radial-gradient(ellipse at center,rgba(45,0,0,.3),rgba(10,0,0,.85))}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div><canvas id="solar" aria-hidden="true"></canvas><canvas id="embers" class="hidden" aria-hidden="true"></canvas><div id="bgShade" aria-hidden="true"></div>
+<button id="musicBtn" class="alt" aria-label="Sound settings" aria-expanded="false" aria-controls="volPanel">🔊</button>
+<div id="volPanel" class="vol hidden" role="group" aria-label="Sound settings">
+  <label class="chk"><input type="checkbox" id="soundOn" checked> Sound on</label>
+  <label>Music <input type="range" id="musicVol" min="0" max="100" value="35"></label>
+  <label>Effects <input type="range" id="sfxVol" min="0" max="100" value="80"></label>
+</div>
+<audio id="bgm" src="assets/bgm.mp3" loop preload="none"></audio>
+<main>
+  <h1><span class="s">Sun</span> &amp; <span class="m">Moon</span> Ten</h1>
+  <p class="sub">A card duel for 2–5 players. Draw cards and get as close to the round's target as you can, without going over.</p>
+
+  <!-- Lobby -->
+  <section id="lobby" class="panel stack">
+    <div class="row">
+      <label>Your name <input id="nameIn" class="name-in" maxlength="12" placeholder="Player" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label>Players <select id="maxSel"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Mode <select id="modeSel"><option value="classic">Classic</option><option value="blood">Emperor of Blood</option></select></label>
+      <button id="btnCreate">Create a game</button>
+    </div>
+    <div class="row">
+      <span class="hint">or join a friend:</span>
+      <input id="joinCode" class="code-in" maxlength="5" placeholder="CODE" aria-label="Game code" autocomplete="off">
+      <button id="btnJoin" class="alt">Join</button>
+    </div>
+    <p class="err" id="lobbyErr" role="alert"></p>
+  </section>
+
+  <!-- Waiting room -->
+  <section id="waiting" class="panel hidden">
+    <p class="hint" id="modeLine"></p>
+    <p class="hint">Share this code with the other players:</p>
+    <div class="code" id="roomCode">-----</div>
+    <ul class="plist" id="plist"></ul>
+    <div class="row" id="hostCtl">
+      <label><input type="checkbox" id="fillBots" checked> Fill empty seats with bots</label>
+      <button id="btnStart">Start game</button>
+    </div>
+    <p class="hint" id="waitMsg"></p>
+    <button class="alt" id="btnCopy">Copy invite link</button>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="hidden">
+    <div class="targetbar">
+      <span class="hint" id="targetLabel">Target</span><span class="big" id="target">0</span>
+      <span class="hint" id="roundInfo"></span>
+    </div>
+    <div class="opps" id="opps"></div>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div id="banner"></div>
+    <div id="panel" class="sp-panel hidden"></div>
+    <div class="bar">
+      <button id="btnHit">Draw a card</button>
+      <button id="btnStand" class="alt">Stand</button>
+      <button id="btnAgain" class="hidden">Play again</button>
+      <span class="hint" id="deckInfo"></span>
+    </div>
+
+    <div class="me" id="meBox">
+      <h2>You <span class="tot" id="myTot">0</span> <span class="tag" id="myTag"></span></h2>
+      <div class="hand" id="myHand"></div>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <details>
+    <summary>How to play</summary>
+    <ul>
+      <li>2–5 players. The deck holds Sun and Moon cards numbered 1–3 (three of each), plus three special cards. Bigger tables use more decks.</li>
+      <li>Every round has a random target between 10 and 21. Each player is dealt three cards. You see only your own hand.</li>
+      <li>On your turn, draw a card, stand, or use a special card. Standing is final. Special cards count as 0 in your total.</li>
+      <li>Reach the target exactly and you win at once. Go over and you're out. The last player left in also wins.</li>
+      <li>If everyone left has stood, the highest total wins. A tie goes to whoever holds more Sun cards, and if that's level too, the win is shared.</li>
+      <li><b>Moon of Extinction</b>: discard one Moon card from your own hand, or pick an opponent and discard a random Moon card from theirs (nothing happens if they have none).</li>
+      <li><b>Sun of Rebirth</b>: discard one Sun card from your own hand, or pick an opponent and discard a random Sun card from theirs (nothing happens if they have none).</li>
+      <li><b>An Accurate Clock</b>: steal a random card from an opponent's hand.</li>
+      <li>Using a special card uses your turn and removes that special card, with its own sound and flash of light. You can keep it for later instead.</li>
+    </ul>
+    <p><b>Emperor of Blood mode</b> (a red-and-black theme with drifting embers) changes the rules:</p>
+    <ul>
+      <li>You can hold at most 5 cards, so you can only draw while you have fewer than 5.</li>
+      <li>The deck has twice as many special cards, plus a new one: <b>A Prayer of Devotion to the Nameless Deity</b>, which swaps your entire hand with an opponent's (one copy per deck).</li>
+      <li>Drawing a card makes a sound. The backdrop alternates between a slowly turning 3D solar system and a statue of a soldier in different poses, fading from one to the other. The music changes to The Bone Cathedral.</li>
+      <li>There is no target and nobody goes bust. Everyone must stand, and then the highest total wins. Ties go to more Sun cards, otherwise the win is shared.</li>
+    </ul>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+/*LOGIC_START*/
+const MIN_T = 10, MAX_T = 21, HAND_MAX = 5; // HAND_MAX only applies in Emperor of Blood mode
+const SP = {
+  extinction:{name:"Moon of Extinction", file:"moon_of_extinction", pick:"moon", info:"Discard one Moon card from your hand or an opponent's."},
+  rebirth:{name:"Sun of Rebirth", file:"sun_of_rebirth", pick:"sun", info:"Discard one Sun card from your hand or an opponent's."},
+  clock:{name:"An Accurate Clock", file:"accurate_clock", info:"Steal a random card from an opponent."},
+  // Emperor of Blood only: one copy per deck
+  prayer:{name:"A Prayer of Devotion to the Nameless Deity", file:"prayer_nameless_deity", info:"Swap your entire hand with an opponent's.", bloodOnly:true, copies:1}
+};
+let S = null; // host-side authoritative state
+
+function total(h){ return h.reduce((s,c)=>s+c.v,0); }
+function suns(h){ return h.filter(c=>c.t==="sun").length; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function buildDeck(decks,mode){
+  let id=0; const d=[];
+  for(let k=0;k<decks;k++){
+    for(const t of ["sun","moon"]) for(let v=1;v<=3;v++) for(let i=0;i<3;i++) d.push({id:id++,t,v});
+    const per=mode==="blood"?2:1; // Emperor of Blood doubles the special cards
+    for(const sp of Object.keys(SP)){
+      if(SP[sp].bloodOnly&&mode!=="blood") continue;
+      const cnt=SP[sp].copies!==undefined?SP[sp].copies:per;
+      for(let q=0;q<cnt;q++) d.push({id:id++,sp,v:0});
+    }
+  }
+  return shuffle(d);
+}
+function startRound(){
+  const n=S.players.length;
+  S.round=(S.round||0)+1;
+  S.deck=buildDeck(Math.ceil(n/2),S.mode);
+  S.target=S.mode==="blood"?null:MIN_T+Math.floor(Math.random()*(MAX_T-MIN_T+1));
+  for(const p of S.players){ p.hand=[]; p.stood=false; p.out=false; p.wins=p.wins||0; }
+  for(let r=0;r<3;r++) for(const p of S.players) p.hand.push(S.deck.pop());
+  S.turn=(S.round-1)%n; S.over=false; S.result=null; S.ev=null;
+  S.log=[S.mode==="blood"?`Round ${S.round}: highest total wins.`:`Round ${S.round}: the target is ${S.target}.`];
+}
+function activeSeats(){ return S.players.map((p,i)=>i).filter(i=>!S.players[i].out); }
+function decide(c){
+  const m=Math.max(...c.map(i=>suns(S.players[i].hand)));
+  return c.filter(i=>suns(S.players[i].hand)===m);
+}
+function checkEnd(){
+  const act=activeSeats(); let cands=null, why="";
+  const exact=S.mode==="blood"?[]:act.filter(i=>total(S.players[i].hand)===S.target);
+  if(exact.length){ cands=exact; why=`Reached exactly ${S.target}.`; }
+  else if(S.mode!=="blood"&&act.length<=1){ cands=act; why="Everyone else went over."; }
+  else if(act.every(i=>S.players[i].stood)){
+    const mx=Math.max(...act.map(i=>total(S.players[i].hand)));
+    cands=act.filter(i=>total(S.players[i].hand)===mx); why=S.mode==="blood"?"Highest total after everyone stood.":"Closest to the target.";
+  }
+  if(!cands) return false;
+  let w=cands;
+  if(cands.length>1){ w=decide(cands); if(w.length<cands.length) why+=" Tie broken by Sun cards."; }
+  S.over=true; S.result={winners:w,why};
+  w.forEach(i=>S.players[i].wins++);
+  S.log.push(w.length>1 ? `Shared win: ${w.map(i=>S.players[i].name).join(" & ")}.` : (w.length ? `${S.players[w[0]].name} wins.` : "No winner."));
+  return true;
+}
+function advance(from){
+  const n=S.players.length;
+  for(let i=1;i<=n;i++){ const j=(from+i)%n, q=S.players[j]; if(!q.out&&!q.stood){ S.turn=j; return; } }
+}
+function act(seat,m){
+  if(!S||!S.started||S.over||S.turn!==seat||!m) return false;
+  const p=S.players[seat]; if(!p||p.out||p.stood) return false;
+  const who=p.name;
+  let usedSp=null;
+  if(m.a==="hit"){
+    if(!S.deck.length||(S.mode==="blood"&&p.hand.length>=HAND_MAX)) return false;
+    p.hand.push(S.deck.pop()); S.log.push(`${who} drew a card.`);
+  } else if(m.a==="stand"){
+    p.stood=true; S.log.push(`${who} stands.`);
+  } else if(m.a==="use"){
+    const c=p.hand.find(x=>x.id===m.cardId&&x.sp); if(!c) return false;
+    usedSp=c.sp;
+    if(c.sp==="prayer"){
+      if(S.mode!=="blood") return false;
+      const ti=Number(m.target), v=S.players[ti];
+      if(!v||ti===seat||v.out) return false;
+      p.hand.splice(p.hand.indexOf(c),1);
+      const tmp=p.hand; p.hand=v.hand; v.hand=tmp;
+      S.log.push(`${who} offered a prayer and swapped hands with ${v.name}.`);
+    } else if(c.sp==="clock"){
+      const ti=Number(m.target), v=S.players[ti];
+      if(!v||ti===seat||v.out||!v.hand.length) return false;
+      p.hand.splice(p.hand.indexOf(c),1);
+      const [stolen]=v.hand.splice(Math.floor(Math.random()*v.hand.length),1);
+      p.hand.push(stolen);
+      S.log.push(`${who} used An Accurate Clock and stole a card from ${v.name}.`);
+    } else {
+      const def=SP[c.sp], nm=def.pick==="moon"?"Moon":"Sun";
+      if(m.target!==undefined&&m.target!==null){
+        // discard a Moon/Sun card from an opponent's hidden hand (random one of that kind)
+        const ti=Number(m.target), v=S.players[ti];
+        if(!v||ti===seat||v.out||!v.hand.length) return false;
+        p.hand.splice(p.hand.indexOf(c),1);
+        const kind=v.hand.filter(x=>x.t===def.pick);
+        if(kind.length){
+          const d=kind[Math.floor(Math.random()*kind.length)];
+          v.hand.splice(v.hand.indexOf(d),1);
+          S.log.push(`${who} used ${def.name} and discarded ${nm} ${d.v} from ${v.name}'s hand.`);
+        } else S.log.push(`${who} used ${def.name} on ${v.name}, who had no ${nm} card.`);
+      } else {
+        const pk=p.hand.find(x=>x.id===m.pick&&x.t===def.pick); if(!pk) return false;
+        p.hand.splice(p.hand.indexOf(c),1); p.hand.splice(p.hand.indexOf(pk),1);
+        S.log.push(`${who} used ${def.name} and discarded ${nm} ${pk.v}.`);
+      }
+    }
+  } else return false;
+  S.tick=(S.tick||0)+1;
+  S.ev={n:S.tick,a:m.a,seat,sp:usedSp};
+  if(S.mode!=="blood"&&total(p.hand)>S.target){ p.out=true; S.log.push(`${who} went over ${S.target} and is out.`); }
+  if(!checkEnd()) advance(seat);
+  return true;
+}
+function botChoice(seat){
+  const p=S.players[seat], gap=S.target-total(p.hand), sp=p.hand.filter(c=>c.sp);
+  const clock=sp.find(c=>c.sp==="clock");
+  if(S.mode==="blood"){
+    const bv=S.players.map((q,i)=>i).filter(i=>i!==seat&&!S.players[i].out&&S.players[i].hand.length);
+    const pickV=()=>bv[Math.floor(Math.random()*bv.length)];
+    const pr=sp.find(c=>c.sp==="prayer");
+    if(pr&&bv.length){
+      let best=bv[0]; for(const i of bv) if(S.players[i].hand.length>S.players[best].hand.length) best=i;
+      if(S.players[best].hand.length>p.hand.length||Math.random()<0.2) return {a:"use",cardId:pr.id,target:best};
+    }
+    if(clock&&bv.length&&Math.random()<0.6) return {a:"use",cardId:clock.id,target:pickV()};
+    for(const k of ["extinction","rebirth"]){
+      const c=sp.find(x=>x.sp===k);
+      if(c&&bv.length&&Math.random()<0.5) return {a:"use",cardId:c.id,target:pickV()};
+    }
+    return (S.deck.length&&p.hand.length<HAND_MAX)?{a:"hit"}:{a:"stand"};
+  }
+  if(clock && gap>=3 && Math.random()<0.6){
+    const vs=S.players.map((q,i)=>i).filter(i=>i!==seat&&!S.players[i].out&&S.players[i].hand.length);
+    if(vs.length) return {a:"use",cardId:clock.id,target:vs[Math.floor(Math.random()*vs.length)]};
+  }
+  for(const k of ["extinction","rebirth"]){
+    const c=sp.find(x=>x.sp===k), picks=p.hand.filter(x=>x.t===SP[k].pick);
+    if(!c) continue;
+    if(picks.length && gap<=4 && Math.random()<0.25)
+      return {a:"use",cardId:c.id,pick:picks[Math.floor(Math.random()*picks.length)].id};
+    const vs=S.players.map((q,i)=>i).filter(i=>i!==seat&&!S.players[i].out&&S.players[i].hand.length);
+    if(vs.length && Math.random()<0.3)
+      return {a:"use",cardId:c.id,target:vs[Math.floor(Math.random()*vs.length)]};
+  }
+  if(S.deck.length && (gap>=3 || (gap===2&&Math.random()<0.6) || (gap===1&&Math.random()<0.3))) return {a:"hit"};
+  return {a:"stand"};
+}
+function botMove(seat){ if(!act(seat,botChoice(seat))) act(seat,{a:"stand"}); }
+function viewFor(seat){
+  return {
+    me:seat, mode:S.mode, handMax:HAND_MAX, ev:S.ev, tick:S.tick||0, target:S.target, round:S.round, turn:S.turn, deck:S.deck.length, over:S.over, result:S.result,
+    log:S.log.slice(-5),
+    players:S.players.map((p,i)=>({name:p.name,bot:p.bot,count:p.hand.length,stood:p.stood,out:p.out,wins:p.wins,
+      hand:(S.over||i===seat)?p.hand:null}))
+  };
+}
+/*LOGIC_END*/
+
+/* ---------- UI + networking ---------- */
+const PREFIX="sunmoon10-";
+const $=id=>document.getElementById(id);
+const SUN_SVG='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="currentColor"/>'+
+  [0,45,90,135,180,225,270,315].map(a=>`<line x1="20" y1="4" x2="20" y2="9" stroke="currentColor" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 20 20)"/>`).join("")+'</svg>';
+const MOON_SVG='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M26 5a15 15 0 1 0 9 22A12 12 0 0 1 26 5z" fill="currentColor"/></svg>';
+
+let peer=null, conn=null, role=null, code="", view=null, pending=null, lastLobby=null, lastEvN=-1;
+
+function show(id){ for(const s of ["lobby","waiting","game"]) $(s).classList.toggle("hidden",s!==id); }
+function makeCode(){ const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c=""; for(let i=0;i<5;i++) c+=a[Math.floor(Math.random()*a.length)]; return c; }
+function cleanName(n){ return String(n||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,12); }
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+function err(m){ $("lobbyErr").textContent=m; show("lobby"); }
+
+/* cards */
+function fillCss(d,c){
+  if(c.sp){ d.appendChild(el("span","spname",SP[c.sp].name)); }
+  else {
+    d.appendChild(el("span","v",String(c.v)));
+    const ic=el("span"); ic.innerHTML=c.t==="sun"?SUN_SVG:MOON_SVG; d.appendChild(ic.firstChild);
+    const b=el("span","v",String(c.v)); b.style.visibility="hidden"; d.appendChild(b);
+  }
+}
+function cardEl(c,mini){
+  const kind=c.sp?"special":c.t;
+  const d=el("div","card art "+kind+(mini?" mini":""));
+  const label=c.sp?SP[c.sp].name:`${c.t==="sun"?"Sun":"Moon"} ${c.v}`;
+  d.setAttribute("aria-label",label);
+  if(c.sp) d.title=SP[c.sp].name+": "+SP[c.sp].info;
+  const img=new Image(); img.alt=label; img.src=`cards/${c.sp?SP[c.sp].file:c.t+c.v}.jpg`;
+  img.onerror=()=>{ d.classList.remove("art"); d.replaceChildren(); fillCss(d,c); };
+  d.appendChild(img);
+  return d;
+}
+function backEl(mini){
+  const d=el("div","card art back"+(mini?" mini":""));
+  d.setAttribute("aria-label","face-down card");
+  const img=new Image(); img.alt=""; img.src="cards/back.jpg";
+  img.onerror=()=>{ d.classList.remove("art"); d.replaceChildren(); d.style.background="repeating-linear-gradient(45deg,#3a3f78,#3a3f78 8px,#262b52 8px,#262b52 16px)"; };
+  d.appendChild(img);
+  return d;
+}
+function clickable(d,fn){
+  d.tabIndex=0; d.setAttribute("role","button");
+  d.onclick=fn; d.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } };
+}
+
+/* rendering */
+function sendAct(m){
+  pending=null;
+  if(role==="host"){ if(act(0,m)) afterChange(); }
+  else if(conn&&conn.open) conn.send(Object.assign({t:"act"},m));
+}
+function render(v){
+  view=v; show("game");
+  $("bg").style.transform=`translate(-50%,-50%) rotate(${(v.tick||0)*30}deg)`;
+  const me=v.players[v.me];
+  const myTurn=!v.over&&v.turn===v.me&&!me.out&&!me.stood;
+  if(!myTurn) pending=null;
+  if(pending && !me.hand.find(c=>c.id===pending.id)) pending=null;
+  const pc=pending?me.hand.find(c=>c.id===pending.id):null;
+  const winners=v.over?v.result.winners:[];
+
+  applyMode(v.mode);
+  const blood=v.mode==="blood";
+  if(v.ev&&v.ev.n!==lastEvN){ lastEvN=v.ev.n; if(blood&&v.ev.a==="hit") playDraw(); if(v.ev.a==="use"&&v.ev.sp){ playSpecial(v.ev.sp); lightFx(v.ev.sp); } }
+  $("targetLabel").textContent=blood?"Mode":"Target";
+  $("target").textContent=blood?"Emperor of Blood":v.target;
+  $("target").style.fontSize=blood?"1.9rem":"";
+  $("roundInfo").textContent=`Round ${v.round} · ${v.deck} cards left in the deck`+(blood?` · highest total wins · max ${v.handMax} cards`:"");
+
+  const opps=$("opps"); opps.replaceChildren();
+  v.players.forEach((p,i)=>{
+    if(i===v.me) return;
+    const box=el("div","opp"+(v.turn===i&&!v.over?" turn":"")+(p.out?" out":"")+(winners.includes(i)?" won":""));
+    const h=el("h3"); h.appendChild(el("span","",(p.bot?"🤖 ":"")+p.name));
+    const tags=[p.out?"out":(p.stood?"standing":""),v.over?`total ${total(p.hand)}`:`${p.count} cards`,`${p.wins} win${p.wins===1?"":"s"}`].filter(Boolean).join(" · ");
+    h.appendChild(el("span","tag",tags)); box.appendChild(h);
+    const hand=el("div","hand");
+    if(p.hand) p.hand.forEach(c=>hand.appendChild(cardEl(c,true)));
+    else for(let k=0;k<p.count;k++) hand.appendChild(backEl(true));
+    box.appendChild(hand); opps.appendChild(box);
+  });
+
+  const mh=$("myHand"); mh.replaceChildren();
+  me.hand.forEach(c=>{
+    const d=cardEl(c,false);
+    if(c.sp&&myTurn){
+      d.classList.add("usable"); if(pending&&pending.id===c.id) d.classList.add("selected");
+      clickable(d,()=>{ pending=(pending&&pending.id===c.id)?null:{id:c.id}; render(view); });
+    } else if(pc&&SP[pc.sp].pick&&c.t===SP[pc.sp].pick){
+      d.classList.add("pick");
+      clickable(d,()=>sendAct({a:"use",cardId:pc.id,pick:c.id}));
+    }
+    mh.appendChild(d);
+  });
+  $("myTot").textContent=total(me.hand);
+  $("myTag").textContent=[me.out?"out":(me.stood?"standing":""),`${suns(me.hand)} Sun`,`${me.wins} win${me.wins===1?"":"s"}`].filter(Boolean).join(" · ");
+  $("meBox").className="me"+(v.turn===v.me&&!v.over?" turn":"")+(winners.includes(v.me)?" won":"");
+
+  // special-card panel
+  const pn=$("panel"); pn.replaceChildren();
+  if(pc){
+    pn.classList.remove("hidden");
+    const def=SP[pc.sp];
+    if(pc.sp==="clock"||pc.sp==="prayer"){
+      pn.appendChild(el("p","",pc.sp==="prayer"?`${def.name}: choose who to swap your entire hand with. This uses your turn.`
+                                                  :`${def.name}: choose who to steal a random card from. This uses your turn.`));
+      const row=el("div","row");
+      v.players.forEach((p,i)=>{
+        if(i===v.me||p.out||!p.count) return;
+        const b=el("button","",`${p.name} (${p.count} cards)`); b.onclick=()=>sendAct({a:"use",cardId:pc.id,target:i}); row.appendChild(b);
+      });
+      if(!row.children.length) pn.appendChild(el("p","hint","Nobody has a card to steal right now."));
+      else pn.appendChild(row);
+    } else {
+      const nm=def.pick==="moon"?"Moon":"Sun", has=me.hand.some(c=>c.t===def.pick);
+      pn.appendChild(el("p","",`${def.name}: ${has?`tap a highlighted ${nm} card in your hand to discard it, or `:`you have no ${nm} card of your own, but you can `}pick an opponent to discard a random ${nm} card from their hand (nothing happens if they have none). This uses your turn.`));
+      const row=el("div","row");
+      v.players.forEach((p,i)=>{
+        if(i===v.me||p.out||!p.count) return;
+        const b=el("button","",`${p.name} (${p.count} cards)`); b.onclick=()=>sendAct({a:"use",cardId:pc.id,target:i}); row.appendChild(b);
+      });
+      if(row.children.length) pn.appendChild(row);
+    }
+    const cancel=el("button","alt","Don't use it"); cancel.style.marginTop="10px"; cancel.onclick=()=>{ pending=null; render(view); };
+    pn.appendChild(cancel);
+  } else pn.classList.add("hidden");
+
+  // buttons + status
+  $("btnHit").disabled=!myTurn||v.deck===0||(blood&&me.hand.length>=v.handMax);
+  $("btnStand").disabled=!myTurn;
+  $("btnHit").classList.toggle("hidden",v.over);
+  $("btnStand").classList.toggle("hidden",v.over);
+  $("btnAgain").classList.toggle("hidden",!(v.over&&role==="host"));
+  $("deckInfo").textContent=(v.over&&role!=="host")?"Waiting for the host to start the next round.":"";
+  let st="";
+  if(!v.over){
+    if(myTurn) st=(blood&&me.hand.length>=v.handMax)?"Your hand is full: stand or use a special card.":"Your turn: draw, stand, or tap a special card.";
+    else if(me.out) st="You went over. Watching the rest of the round.";
+    else if(me.stood) st=`You're standing. Waiting for ${v.players[v.turn].name}…`;
+    else st=`Waiting for ${v.players[v.turn].name}…`;
+  }
+  $("status").textContent=st;
+
+  const b=$("banner"); b.replaceChildren();
+  if(v.over){
+    const w=v.result.winners, mine=w.includes(v.me);
+    const names=w.map(i=>v.players[i].name).join(" & ");
+    const cls=!w.length?"draw":(mine?(w.length>1?"draw":"win"):"lose");
+    const box=el("div","banner "+cls);
+    box.textContent=!w.length?"No winner":(mine?(w.length>1?"A shared win":"You win"):`${names} wins`);
+    box.appendChild(el("small","",blood?`${v.result.why} Your total ${total(me.hand)}.`:`${v.result.why} Target ${v.target}, your total ${total(me.hand)}.`));
+    b.appendChild(box);
+  }
+  const lg=$("log"); lg.replaceChildren(); v.log.forEach(t=>lg.appendChild(el("div","",t)));
+}
+
+function renderLobby(m){
+  lastLobby=m; show("waiting"); applyMode(m.mode);
+  $("modeLine").textContent=m.mode==="blood"?"Mode: Emperor of Blood":"Mode: Classic";
+  $("roomCode").textContent=code;
+  const ul=$("plist"); ul.replaceChildren();
+  for(let i=0;i<m.max;i++){
+    if(i<m.names.length) ul.appendChild(el("li","",m.names[i]+(i===m.you?" (you)":"")+(i===0?" · host":"")));
+    else ul.appendChild(el("li","open",m.fill?"Bot will join":"Open seat"));
+  }
+  const host=role==="host";
+  $("hostCtl").classList.toggle("hidden",!host);
+  if(host){ $("btnStart").disabled=!m.fill&&m.names.length<2; }
+  $("waitMsg").textContent=host?`${m.names.length} of ${m.max} seats taken. Start whenever you're ready.`:"Waiting for the host to start the game…";
+}
+
+/* host networking */
+function afterChange(){
+  render(viewFor(0));
+  S.players.forEach((p,i)=>{ if(i>0&&p.conn&&p.conn.open) p.conn.send({t:"state",view:viewFor(i)}); });
+  clearTimeout(S.timer);
+  if(!S.over&&S.players[S.turn].bot){
+    S.timer=setTimeout(()=>{ if(S&&S.started&&!S.over&&S.players[S.turn].bot){ botMove(S.turn); afterChange(); } },1100);
+  }
+}
+function lobbyBroadcast(){
+  const names=S.players.map(p=>p.name);
+  S.players.forEach((p,i)=>{ if(i>0&&p.conn&&p.conn.open) p.conn.send({t:"lobby",names,max:S.max,fill:S.fill,mode:S.mode,you:i}); });
+  renderLobby({names,max:S.max,fill:S.fill,mode:S.mode,you:0});
+}
+function beginGame(){
+  if(S.started) return;
+  S.started=true;
+  let n=1; while(S.fill&&S.players.length<S.max) S.players.push({name:`Bot ${n++}`,bot:true,conn:null});
+  startRound(); afterChange();
+}
+function uniqueName(n){
+  let base=cleanName(n)||`Player ${S.players.length+1}`, name=base, k=2;
+  while(S.players.some(p=>p.name===name)) name=base.slice(0,10)+" "+(k++);
+  return name;
+}
+function createGame(){
+  $("lobbyErr").textContent="";
+  if(typeof Peer==="undefined") return err("Couldn't load the connection library. Check your internet and reload.");
+  role="host"; code=makeCode();
+  S={started:false,max:Number($("maxSel").value),mode:$("modeSel").value,fill:true,round:0,
+     players:[{name:cleanName($("nameIn").value)||"Host",bot:false,conn:null,wins:0}]};
+  peer=new Peer(PREFIX+code);
+  peer.on("open",()=>lobbyBroadcast());
+  peer.on("error",e=>{ if(e.type==="unavailable-id") createGame(); else err("Connection problem: "+e.type); });
+  peer.on("connection",c=>{
+    let seat=null;
+    c.on("data",m=>{
+      if(!m) return;
+      if(m.t==="hello"&&!seat){
+        if(S.started||S.players.length>=S.max){ c.send({t:"reject",why:S.started?"That game has already started.":"That room is full."}); setTimeout(()=>c.close(),400); return; }
+        seat={name:uniqueName(m.name),bot:false,conn:c,wins:0};
+        S.players.push(seat); lobbyBroadcast();
+        if(S.players.length===S.max) beginGame();
+      } else if(m.t==="act"&&seat&&S.started){
+        if(act(S.players.indexOf(seat),m)) afterChange();
+      }
+    });
+    c.on("close",()=>{
+      if(!seat) return;
+      if(!S.started){ S.players.splice(S.players.indexOf(seat),1); lobbyBroadcast(); }
+      else { seat.bot=true; seat.conn=null; S.log.push(`${seat.name} left; a bot takes over.`); seat.name+=" (bot)"; afterChange(); }
+    });
+  });
+}
+
+/* guest networking */
+function joinGame(){
+  $("lobbyErr").textContent="";
+  code=$("joinCode").value.trim().toUpperCase();
+  if(code.length!==5) return err("Enter the 5-character code your friend shared.");
+  if(typeof Peer==="undefined") return err("Couldn't load the connection library. Check your internet and reload.");
+  role="guest";
+  peer=new Peer();
+  peer.on("open",()=>{
+    conn=peer.connect(PREFIX+code,{reliable:true});
+    const t=setTimeout(()=>{ if(!conn.open) err("Couldn't reach that game. Check the code and try again."); },10000);
+    conn.on("open",()=>{ clearTimeout(t); conn.send({t:"hello",name:cleanName($("nameIn").value)}); });
+    conn.on("data",m=>{
+      if(!m) return;
+      if(m.t==="lobby") renderLobby(m);
+      else if(m.t==="state") render(m.view);
+      else if(m.t==="reject") err(m.why);
+    });
+    conn.on("close",()=>{ if(role==="guest"&&!$("game").classList.contains("hidden")){ $("status").textContent="The host left the game."; $("btnHit").disabled=$("btnStand").disabled=true; } });
+  });
+  peer.on("error",e=>err(e.type==="peer-unavailable"?"No game found with that code.":"Connection problem: "+e.type));
+}
+
+/* ---------- sound: volume, effects, music ---------- */
+const bgm=$("bgm");
+const MUSIC={classic:"assets/bgm.mp3",blood:"assets/bone_cathedral.mp3"};
+let musicOn=true, musicVol=0.35, sfxVol=0.8, tapped=false;
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+if(lsGet("sm10-music")==="off") musicOn=false;
+{ const m=parseFloat(lsGet("sm10-musicvol")), f=parseFloat(lsGet("sm10-sfxvol"));
+  if(m>=0&&m<=1) musicVol=m; if(f>=0&&f<=1) sfxVol=f; }
+let actx=null, sfxMaster=null;
+function audioCtx(){
+  try{
+    if(!actx){
+      const C=window.AudioContext||window.webkitAudioContext;
+      if(C){ actx=new C(); sfxMaster=actx.createGain(); sfxMaster.gain.value=sfxVol; sfxMaster.connect(actx.destination); }
+    }
+    if(actx&&actx.state==="suspended") actx.resume();
+  }catch(e){ actx=null; }
+  return actx;
+}
+function applyVolume(){ bgm.volume=musicVol; if(sfxMaster) sfxMaster.gain.value=sfxVol; }
+function tryPlay(){ if(musicOn&&tapped&&bgm.paused) bgm.play().catch(()=>{}); }
+function setMusic(mode){
+  const want=MUSIC[mode]||MUSIC.classic;
+  if(bgm.getAttribute("src")===want) return;
+  bgm.src=want; bgm.load(); tryPlay();
+}
+// synthesised effects: no audio files needed
+function sfxTone(ac,t,freq,dur,type,gain,toFreq,att){
+  const o=ac.createOscillator(), g=ac.createGain(); o.type=type;
+  o.frequency.setValueAtTime(freq,t);
+  if(toFreq) o.frequency.exponentialRampToValueAtTime(toFreq,t+dur);
+  const a=Math.min(att||0.03,dur/3);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(gain,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(sfxMaster); o.start(t); o.stop(t+dur+0.05);
+}
+function sfxNoise(ac,t,dur,f0,f1,gain,type){
+  const n=Math.max(1,Math.floor(ac.sampleRate*dur)), buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+  const src=ac.createBufferSource(); src.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type=type||"bandpass"; f.Q.value=1.2;
+  f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  const g=ac.createGain(); g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(sfxMaster); src.start(t);
+}
+function playDraw(){
+  if(!musicOn) return;
+  const ac=audioCtx(); if(!ac) return;
+  try{ const t=ac.currentTime; sfxNoise(ac,t,0.22,900,4200,0.5); sfxTone(ac,t+0.05,140,0.17,"sine",0.25,60); }catch(e){}
+}
+function playSpecial(kind){
+  if(!musicOn) return;
+  const ac=audioCtx(); if(!ac) return;
+  try{
+    const t=ac.currentTime;
+    if(kind==="extinction"){            // cold, falling void
+      sfxTone(ac,t,420,0.9,"triangle",0.16,70); sfxTone(ac,t+0.05,55,0.9,"sine",0.3);
+      sfxNoise(ac,t,0.9,1400,150,0.35,"lowpass");
+    } else if(kind==="rebirth"){        // bright rising chimes
+      [523.25,659.25,783.99,1046.5].forEach((f,i)=>sfxTone(ac,t+i*0.09,f,0.9,"sine",0.18));
+      sfxNoise(ac,t,0.6,3000,8000,0.12);
+    } else if(kind==="clock"){          // tick, tick, tick, bell
+      [0,0.18,0.36].forEach(o=>sfxNoise(ac,t+o,0.04,3500,3600,0.5));
+      sfxTone(ac,t+0.6,880,1.4,"sine",0.25); sfxTone(ac,t+0.6,1320,1.0,"sine",0.1);
+    } else if(kind==="prayer"){         // slow swelling choir-like chord
+      [196,246.94,293.66,392].forEach(f=>sfxTone(ac,t,f,2.0,"sine",0.14,null,0.8));
+      sfxTone(ac,t+0.6,784,1.4,"triangle",0.08); sfxNoise(ac,t,1.8,500,2500,0.12);
+    }
+  }catch(e){}
+}
+function lightFx(kind){
+  const d=document.createElement("div"); d.className="fx fx-"+kind;
+  d.addEventListener("animationend",()=>d.remove());
+  document.body.appendChild(d); setTimeout(()=>d.remove(),2500);
+}
+
+/* ---------- 3D backdrops (Emperor of Blood): solar system, then a soldier statue, fading between them ---------- */
+const bd={ready:false,failed:false,loading:false,raf:0,last:0,idx:0,t:0,cur:"",scenes:null,renderer:null};
+const BD_ORDER=[["solar",30],["statue",48]], BD_FADE=2; // [scene, seconds on screen]
+function loadThree(cb){
+  if(window.THREE){ cb(true); return; }
+  const sc=document.createElement("script");
+  sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  sc.onload=()=>cb(true); sc.onerror=()=>cb(false);
+  document.head.appendChild(sc);
+}
+function m3(THREE,geo,mat,x,y,z){ const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); return m; }
+
+function makeSolar(THREE){
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x060102);
+  const camera=new THREE.PerspectiveCamera(55,1,0.1,3000);
+  scene.add(new THREE.AmbientLight(0x4a1a1a,0.9));
+  scene.add(new THREE.PointLight(0xff8a5a,1.6));
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(18,40,40),new THREE.MeshBasicMaterial({color:0xff6a2a}));
+  scene.add(sun);
+  const gc=document.createElement("canvas"); gc.width=gc.height=256; const gx=gc.getContext("2d");
+  const gr=gx.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,"rgba(255,140,70,1)"); gr.addColorStop(0.25,"rgba(255,70,30,0.55)"); gr.addColorStop(1,"rgba(120,0,0,0)");
+  gx.fillStyle=gr; gx.fillRect(0,0,256,256);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  glow.scale.set(150,150,1); scene.add(glow);
+  const defs=[ // size, orbit radius, orbit speed, colour
+    [3,36,0.020,0x8c7b74],[5,52,0.015,0xc98b5e],[5.5,72,0.012,0x6a7fb0],[4,90,0.010,0xc1440e],
+    [13,128,0.006,0xb97a57],[11,164,0.0045,0xd9b27c],[8,198,0.003,0x7fb2b8],[8,228,0.0025,0x3f54ba]];
+  const sys=new THREE.Group(); scene.add(sys);
+  const pivots=[], planets=[];
+  defs.forEach((d,i)=>{
+    const pts=[]; for(let k=0;k<=128;k++){ const a=k/128*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(a)*d[1],0,Math.sin(a)*d[1])); }
+    sys.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8a2a2a,transparent:true,opacity:0.45})));
+    const pivot=new THREE.Group(); pivot.rotation.y=Math.random()*6.28;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(d[0],32,32),new THREE.MeshStandardMaterial({color:d[3],roughness:0.85,metalness:0}));
+    m.position.x=d[1]; pivot.add(m);
+    if(i===5){ // Saturn's ring
+      const ring=new THREE.Mesh(new THREE.RingGeometry(15,23,64),new THREE.MeshBasicMaterial({color:0xd9b27c,side:THREE.DoubleSide,transparent:true,opacity:0.55}));
+      ring.rotation.x=Math.PI/2.3; m.add(ring);
+    }
+    sys.add(pivot); pivots.push([pivot,d[2]]); planets.push(m);
+  });
+  const bp=new Float32Array(700*3); // asteroid belt
+  for(let i=0;i<700;i++){ const a=Math.random()*6.28, r=104+Math.random()*14; bp[i*3]=Math.cos(a)*r; bp[i*3+1]=(Math.random()-0.5)*4; bp[i*3+2]=Math.sin(a)*r; }
+  const bg=new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.BufferAttribute(bp,3));
+  const belt=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb08070,size:1.4,sizeAttenuation:false}));
+  sys.add(belt);
+  const sp=new Float32Array(1800*3); // stars
+  for(let i=0;i<1800;i++){
+    const v=new THREE.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).normalize().multiplyScalar(800+Math.random()*300);
+    sp[i*3]=v.x; sp[i*3+1]=v.y; sp[i*3+2]=v.z;
+  }
+  const sg=new THREE.BufferGeometry(); sg.setAttribute("position",new THREE.BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffd8cc,size:1.6,sizeAttenuation:false})));
+  let ca=0.6;
+  return {
+    resize(w,h){ camera.aspect=w/h; camera.updateProjectionMatrix(); },
+    render(renderer,advance,dt){
+      const k=dt*60;
+      if(advance){
+        ca+=0.0007*k;
+        for(const [pv,sd] of pivots) pv.rotation.y+=sd*k;
+        for(const m of planets) m.rotation.y+=0.01*k;
+        sun.rotation.y+=0.002*k; belt.rotation.y+=0.0006*k;
+      }
+      camera.position.set(Math.cos(ca)*340,125+Math.sin(ca*1.7)*25,Math.sin(ca)*340);
+      camera.lookAt(0,0,0);
+      renderer.render(scene,camera);
+    }
+  };
+}
+
+/*POSES_START*/
+// Joint angles in degrees. Limbs hang along -Y, so a negative X rotation swings a limb forward (+Z) and a
+// positive one backward. torso/head: positive leans forward. sp / sh = pitch of the spear / shield
+// (0 = spear tip up, shield facing front; 90 = spear tip pointing forward).
+// tl,kl / tr,kr = left/right thigh swing and knee bend. zL,zR = shoulder outward spread.
+const STATUE_POSES=[
+ {name:"attention",tl:0,kl:0,tr:0,kr:0,torso:0,head:0,shL:-15,elL:-35,zL:12,shR:-5,elR:-10,zR:6,sp:0,sh:0,yaw:0},
+ {name:"thrust",tl:-35,kl:55,tr:27,kr:5,torso:15,head:-5,shL:-55,elL:-55,zL:20,shR:-80,elR:-20,zR:5,sp:90,sh:10,yaw:-25},
+ {name:"guard",tl:-40,kl:80,tr:-40,kr:80,torso:20,head:-10,shL:-70,elL:-80,zL:15,shR:15,elR:-70,zR:10,sp:80,sh:0,yaw:20},
+ {name:"victory",tl:-8,kl:8,tr:8,kr:8,torso:-8,head:-18,shL:-150,elL:-30,zL:20,shR:-170,elR:-10,zR:5,sp:0,sh:0,yaw:0},
+ {name:"kneel",tl:0,kl:90,tr:-90,kr:90,torso:10,head:30,shL:-20,elL:-70,zL:10,shR:-25,elR:-20,zR:8,sp:0,sh:0,yaw:35}
+];
+/*POSES_END*/
+
+function makeStatue(THREE){
+  const D=Math.PI/180, POSE_SECONDS=7;
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x060102); scene.fog=new THREE.Fog(0x060102,9,30);
+  const camera=new THREE.PerspectiveCamera(45,1,0.1,200);
+  scene.add(new THREE.AmbientLight(0x3a1515,1.0));
+  const redL=new THREE.PointLight(0xff3322,1.8); redL.position.set(3.5,3.5,3.5); scene.add(redL);
+  const rim=new THREE.DirectionalLight(0x8899ff,0.5); rim.position.set(-4,5,-5); scene.add(rim);
+  const stone=new THREE.MeshStandardMaterial({color:0x8d8d96,roughness:0.75,metalness:0.1});
+  const dark=new THREE.MeshStandardMaterial({color:0x2a2a30,roughness:0.6,metalness:0.2});
+  const crimson=new THREE.MeshStandardMaterial({color:0x8a1212,roughness:0.55,metalness:0.1});
+  const wood=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:0.8});
+  const steel=new THREE.MeshStandardMaterial({color:0xb8b8c4,roughness:0.35,metalness:0.6});
+  scene.add(m3(THREE,new THREE.CylinderGeometry(1.3,1.5,0.5,48),stone,0,-0.25,0)); // pedestal, top at y=0
+  const floor=m3(THREE,new THREE.CircleGeometry(40,64),new THREE.MeshStandardMaterial({color:0x140507,roughness:1}),0,-0.5,0);
+  floor.rotation.x=-Math.PI/2; scene.add(floor);
+
+  const root=new THREE.Group(); scene.add(root);
+  const grp=(parent,x,y,z)=>{ const g=new THREE.Group(); g.position.set(x,y,z); parent.add(g); return g; };
+  const J={};
+  J.hips=grp(root,0,1.04,0);
+  J.hips.add(m3(THREE,new THREE.BoxGeometry(0.4,0.22,0.26),stone));
+  J.hips.add(m3(THREE,new THREE.CylinderGeometry(0.24,0.33,0.3,16),stone,0,-0.14,0)); // skirt
+  J.hips.add(m3(THREE,new THREE.BoxGeometry(0.42,0.05,0.28),crimson,0,0.08,0));        // belt
+  J.torso=grp(J.hips,0,0.12,0);
+  J.torso.add(m3(THREE,new THREE.BoxGeometry(0.5,0.56,0.3),stone,0,0.3,0));
+  for(const sx of [-1,1]) J.torso.add(m3(THREE,new THREE.SphereGeometry(0.11,16,12),stone,0.31*sx,0.55,0)); // pauldrons
+  J.head=grp(J.torso,0,0.64,0);
+  J.head.add(m3(THREE,new THREE.CylinderGeometry(0.06,0.08,0.1,12),stone,0,0.02,0));
+  const helm=m3(THREE,new THREE.SphereGeometry(0.17,20,16),stone,0,0.15,0); helm.scale.y=1.1; J.head.add(helm);
+  J.head.add(m3(THREE,new THREE.BoxGeometry(0.2,0.1,0.08),dark,0,0.12,0.13));   // face plate
+  J.head.add(m3(THREE,new THREE.BoxGeometry(0.04,0.14,0.3),crimson,0,0.34,0)); // crest
+
+  function arm(sign){ // sign +1 = the soldier's left (+X), -1 = right (-X); soldier faces +Z
+    const sh=grp(J.torso,0.31*sign,0.52,0);
+    sh.add(m3(THREE,new THREE.CylinderGeometry(0.055,0.06,0.3,12),stone,0,-0.15,0));
+    const el=grp(sh,0,-0.3,0);
+    el.add(m3(THREE,new THREE.CylinderGeometry(0.05,0.055,0.28,12),stone,0,-0.14,0));
+    const hd=grp(el,0,-0.29,0);
+    hd.add(m3(THREE,new THREE.SphereGeometry(0.065,12,10),stone));
+    return {sh,el,hd};
+  }
+  const aL=arm(1), aR=arm(-1);
+  J.shL=aL.sh; J.elL=aL.el; J.shR=aR.sh; J.elR=aR.el;
+  function leg(sign){
+    const hip=grp(J.hips,0.12*sign,-0.08,0);
+    hip.add(m3(THREE,new THREE.CylinderGeometry(0.09,0.075,0.45,12),stone,0,-0.225,0));
+    const knee=grp(hip,0,-0.45,0);
+    knee.add(m3(THREE,new THREE.SphereGeometry(0.08,12,10),stone));
+    knee.add(m3(THREE,new THREE.CylinderGeometry(0.07,0.06,0.45,12),stone,0,-0.225,0));
+    const ankle=grp(knee,0,-0.45,0);
+    ankle.add(m3(THREE,new THREE.BoxGeometry(0.12,0.07,0.28),stone,0,-0.03,0.07));
+    return {hip,knee,ankle};
+  }
+  const lL=leg(1), lR=leg(-1);
+  J.hipL=lL.hip; J.kneeL=lL.knee; J.ankleL=lL.ankle; J.hipR=lR.hip; J.kneeR=lR.knee; J.ankleR=lR.ankle;
+
+  J.spear=grp(aR.hd,0,0,0); // shaft runs from 1.0 below the hand to 1.2 above it
+  J.spear.add(m3(THREE,new THREE.CylinderGeometry(0.022,0.022,2.2,8),wood,0,0.1,0));
+  J.spear.add(m3(THREE,new THREE.CylinderGeometry(0,0.06,0.3,10),steel,0,1.35,0));
+  J.shield=grp(aL.el,0.07,-0.15,0);
+  const disc=m3(THREE,new THREE.CylinderGeometry(0.3,0.3,0.05,28),stone,0,0,0.13); disc.rotation.x=Math.PI/2; J.shield.add(disc);
+  J.shield.add(m3(THREE,new THREE.SphereGeometry(0.07,12,10),crimson,0,0,0.17));
+
+  const cur=Object.assign({},STATUE_POSES[0]); delete cur.name;
+  let poseIdx=0, poseT=0, ca=0, tt=0;
+  function apply(){
+    J.torso.rotation.x=cur.torso*D; J.head.rotation.x=cur.head*D;
+    J.shL.rotation.x=cur.shL*D; J.shL.rotation.z=cur.zL*D; J.elL.rotation.x=cur.elL*D;
+    J.shR.rotation.x=cur.shR*D; J.shR.rotation.z=-cur.zR*D; J.elR.rotation.x=cur.elR*D;
+    J.hipL.rotation.x=cur.tl*D; J.kneeL.rotation.x=cur.kl*D;
+    J.hipR.rotation.x=cur.tr*D; J.kneeR.rotation.x=cur.kr*D;
+    J.ankleL.rotation.x=-(cur.tl+cur.kl)*D; J.ankleR.rotation.x=-(cur.tr+cur.kr)*D; // keep both feet flat
+    // keep the spear and shield at the pitch the pose asks for, whatever the arm chain adds up to
+    J.spear.rotation.x=(cur.sp-(cur.torso+cur.shR+cur.elR))*D;
+    J.shield.rotation.x=(cur.sh-(cur.torso+cur.shL+cur.elL))*D;
+    // lower the hips so the lowest point of each leg (knee or foot) rests on the pedestal
+    const low=(t,k)=>Math.max(Math.cos(t*D),Math.cos(t*D)+Math.cos((t+k)*D))*0.45;
+    J.hips.position.y=0.14+Math.max(low(cur.tl,cur.kl),low(cur.tr,cur.kr));
+    root.rotation.y=cur.yaw*D;
+  }
+  apply();
+  return {
+    resize(w,h){ camera.aspect=w/h; camera.updateProjectionMatrix(); },
+    enter(){ poseIdx=0; poseT=0; Object.assign(cur,STATUE_POSES[0]); delete cur.name; apply(); },
+    render(renderer,advance,dt){
+      const k=dt*60;
+      if(advance){
+        poseT+=dt; tt+=dt;
+        if(poseT>=POSE_SECONDS){ poseT=0; poseIdx=(poseIdx+1)%STATUE_POSES.length; }
+        const tgt=STATUE_POSES[poseIdx], f=Math.min(1,0.03*k);
+        for(const key in cur) cur[key]+=(tgt[key]-cur[key])*f;
+        apply(); ca+=0.0035*k;
+      }
+      const R=7.4+0.8*Math.sin(tt*0.3);
+      camera.position.set(Math.cos(ca)*R,1.9+0.6*Math.sin(tt*0.4),Math.sin(ca)*R);
+      camera.lookAt(0,1.5,0);
+      renderer.render(scene,camera);
+    }
+  };
+}
+
+function buildBackdrop(){
+  const THREE=window.THREE;
+  const renderer=new THREE.WebGLRenderer({canvas:$("solar"),antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  bd.renderer=renderer;
+  bd.scenes={solar:makeSolar(THREE),statue:makeStatue(THREE)};
+  addEventListener("resize",()=>{ if(document.body.classList.contains("solar-on")) bdResize(); });
+}
+function bdResize(){
+  const w=window.innerWidth,h=window.innerHeight;
+  bd.renderer.setSize(w,h,false);
+  for(const k in bd.scenes) bd.scenes[k].resize(w,h);
+}
+function bdFrame(now){
+  const dt=Math.min((now-(bd.last||now))/1000,0.1); bd.last=now; bd.t+=dt;
+  if(bd.t>=BD_ORDER[bd.idx][1]){ bd.idx=(bd.idx+1)%BD_ORDER.length; bd.t=0; }
+  const [name,dur]=BD_ORDER[bd.idx];
+  if(bd.cur!==name){ bd.cur=name; if(bd.scenes[name].enter) bd.scenes[name].enter(); }
+  // fade in at the start of each scene and out at the end, so one scene melts into the next
+  $("solar").style.opacity=String(Math.max(0,Math.min(1,bd.t/BD_FADE,(dur-bd.t)/BD_FADE)));
+  bd.scenes[name].render(bd.renderer,true,dt);
+  bd.raf=requestAnimationFrame(bdFrame);
+}
+function startBackdrop(){
+  document.body.classList.add("solar-on"); bdResize();
+  if(reduceMotion){ $("solar").style.opacity="1"; bd.scenes.solar.render(bd.renderer,false,0); return; }
+  if(!bd.raf){ bd.idx=0; bd.t=0; bd.cur=""; bd.last=0; bd.raf=requestAnimationFrame(bdFrame); }
+}
+function stopBackdrop(){
+  document.body.classList.remove("solar-on");
+  if(bd.raf){ cancelAnimationFrame(bd.raf); bd.raf=0; }
+}
+function setBackdrop(on){
+  if(!on){ stopBackdrop(); return; }
+  if(bd.failed) return;
+  if(bd.ready){ startBackdrop(); return; }
+  if(bd.loading) return;
+  bd.loading=true;
+  loadThree(ok=>{
+    bd.loading=false;
+    if(!ok){ bd.failed=true; return; }
+    try{ buildBackdrop(); bd.ready=true; }catch(e){ bd.failed=true; return; }
+    if(document.body.classList.contains("blood")) startBackdrop();
+  });
+}
+
+/* mode theme + drifting embers */
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv=$("embers"), cx=cv.getContext("2d");
+let embRaf=0, embs=[];
+function sizeEmbers(){ cv.width=innerWidth; cv.height=innerHeight; }
+addEventListener("resize",sizeEmbers); sizeEmbers();
+function spawnEmber(initial){
+  return {x:Math.random()*cv.width, y:initial?Math.random()*cv.height:cv.height+10, r:Math.random()*2.2+0.6,
+          vy:Math.random()*1.1+0.35, ph:Math.random()*6.28, sw:Math.random()*0.8+0.2, hue:8+Math.random()*32, a:Math.random()*0.6+0.4};
+}
+function tickEmbers(){
+  cx.clearRect(0,0,cv.width,cv.height); cx.globalCompositeOperation="lighter";
+  for(const p of embs){
+    p.y-=p.vy; p.ph+=0.02; p.x+=Math.sin(p.ph)*p.sw; p.a-=0.0007;
+    if(p.y<-10||p.a<=0) Object.assign(p,spawnEmber(false));
+    const g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);
+    g.addColorStop(0,`hsla(${p.hue},100%,60%,${p.a})`); g.addColorStop(1,`hsla(${p.hue},100%,40%,0)`);
+    cx.fillStyle=g; cx.beginPath(); cx.arc(p.x,p.y,p.r*4,0,6.283); cx.fill();
+  }
+  embRaf=requestAnimationFrame(tickEmbers);
+}
+function setEmbers(on){
+  if(on&&!embRaf&&!reduceMotion){ embs=Array.from({length:70},()=>spawnEmber(true)); cv.classList.remove("hidden"); embRaf=requestAnimationFrame(tickEmbers); }
+  if(!on&&embRaf){ cancelAnimationFrame(embRaf); embRaf=0; cx.clearRect(0,0,cv.width,cv.height); cv.classList.add("hidden"); }
+}
+function applyMode(mode){
+  const b=mode==="blood";
+  document.body.classList.toggle("blood",b);
+  document.title=b?"Sun & Moon: Emperor of Blood":"Sun & Moon Ten";
+  document.querySelector(".sub").textContent=b?"A card duel for 2–5 players. Everyone stands, and the highest total wins. Hold at most five cards.":"A card duel for 2–5 players. Draw cards and get as close to the round's target as you can, without going over.";
+  setEmbers(b);
+  setBackdrop(b);
+  setMusic(mode);
+}
+
+/* ---------- sound panel wiring ---------- */
+function syncMusicBtn(){ $("musicBtn").textContent=musicOn?"🔊":"🔇"; }
+function closeVol(){ $("volPanel").classList.add("hidden"); $("musicBtn").setAttribute("aria-expanded","false"); }
+$("musicBtn").onclick=()=>{
+  const open=$("volPanel").classList.toggle("hidden")===false;
+  $("musicBtn").setAttribute("aria-expanded",String(open));
+};
+$("soundOn").onchange=()=>{
+  musicOn=$("soundOn").checked; lsSet("sm10-music",musicOn?"on":"off");
+  if(musicOn) tryPlay(); else bgm.pause();
+  syncMusicBtn();
+};
+$("musicVol").oninput=()=>{ musicVol=$("musicVol").value/100; applyVolume(); lsSet("sm10-musicvol",String(musicVol)); };
+$("sfxVol").oninput=()=>{ sfxVol=$("sfxVol").value/100; applyVolume(); lsSet("sm10-sfxvol",String(sfxVol)); };
+$("sfxVol").onchange=()=>playDraw(); // short preview when you let go of the slider
+// browsers only allow sound after a tap or key press, so start the music on the first one
+function unlock(e){
+  tapped=true; tryPlay(); audioCtx();
+  if(e&&e.type==="pointerdown"&&!$("volPanel").classList.contains("hidden")&&!e.target.closest("#volPanel,#musicBtn")) closeVol();
+}
+for(const ev of ["pointerdown","pointerup","keydown"]) document.addEventListener(ev,unlock);
+$("soundOn").checked=musicOn; $("musicVol").value=Math.round(musicVol*100); $("sfxVol").value=Math.round(sfxVol*100);
+applyVolume(); syncMusicBtn();
+
+/* wiring */
+$("btnCreate").onclick=createGame;
+$("modeSel").onchange=()=>{ applyMode($("modeSel").value); if(role==="host"&&S&&!S.started){ S.mode=$("modeSel").value; lobbyBroadcast(); } };
+$("btnJoin").onclick=joinGame;
+$("joinCode").addEventListener("keydown",e=>{ if(e.key==="Enter") joinGame(); });
+$("btnHit").onclick=()=>sendAct({a:"hit"});
+$("btnStand").onclick=()=>sendAct({a:"stand"});
+$("btnStart").onclick=()=>{ if(role==="host") beginGame(); };
+$("fillBots").onchange=()=>{ if(role==="host"&&S&&!S.started){ S.fill=$("fillBots").checked; lobbyBroadcast(); } };
+$("btnAgain").onclick=()=>{ if(role==="host"&&S&&S.over){ startRound(); afterChange(); } };
+$("btnCopy").onclick=async()=>{
+  const url=location.origin+location.pathname+"?join="+code;
+  try{ await navigator.clipboard.writeText(url); $("btnCopy").textContent="Link copied"; }
+  catch{ $("btnCopy").textContent=url; }
+};
+const q=new URLSearchParams(location.search).get("join");
+if(q) $("joinCode").value=q.slice(0,5).toUpperCase();
+</script>
+</body>
+</html>
